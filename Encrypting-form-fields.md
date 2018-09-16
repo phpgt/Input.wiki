@@ -12,3 +12,10 @@ Encrypting sensitive form fields before they are sent by the browser, such as cr
 How?
 ====
 
+1. Developer marks a field to be encrypted with the `data-secure` attribute.
+2. PHP.Gt/Input generates a key/iv pair, storing to the session.
+3. PHP.Gt/Input outputs AES encryption JavaScript to the body, with embedded key/iv pair.
+4. PHP.Gt/Input outputs a plaintext phrase to a hidden input, also marked as data-secure, for later checking.
+5. JavaScript listens on the form's submit event, encrypting the data-secure values before they are sent.
+6. PHP.Gt/Input checks if the plaintext phrase is readable - if it is, encryption has failed and an exception is thrown.
+7. PHP.Gt/Input decrypts the values, ready for constructing the main Input class with decrypted data.
