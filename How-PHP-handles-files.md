@@ -21,14 +21,15 @@ Example form with a single file input:
 When submitted, PHP's `$_FILES` array will contain something like this:
 
 ```php
-array (size=1)
-  'exampleFile' => 
-    array (size=5)
-      'name' => string 'Clouds.jpg' (length=10)
-      'type' => string 'image/jpeg' (length=10)
-      'tmp_name' => string '/tmp/php5907.tmp' (length=45)
-      'error' => int 0
-      'size' => int 1481681
+$_FILES = [
+	"exampleFile" => [
+		"name" => "Clouds.jpg",
+		"type" => "image/jpeg",
+		"tmp_name" => "/tmp/phpgt/input/" . uniqid() . ".tmp",
+		"error" => 0,
+		"size" => 1234,
+	]
+];
 ```
 
 An example of a form with multiple file inputs:
