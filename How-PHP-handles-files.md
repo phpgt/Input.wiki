@@ -80,7 +80,7 @@ Finally, an example of a form with a single `multiple` file input:
 </form>
 ```
 
-Note the use of square brackets in the name attribute.
+Note the use of square brackets in the name attribute. This is required to work with multiple files (or any other multiple input). 
 
 When submitted with two files, PHP's `$_FILES` array will contain something like this:
 
@@ -110,4 +110,4 @@ array (size=1)
           1 => int 263091
 ```
 
-Not that this data structure is inconsistent with the others and would require different PHP logic to handle file inputs when the `multiple` attribute is used.
+This data structure is inconsistent with the others and would require different PHP logic to handle file inputs when the `multiple` attribute is used. Using PHP.Gt/Input normalises this data structure into a predictable interface, whether there's 0, 1, or many files in the HTTP message.
