@@ -15,3 +15,7 @@ All functionality can be accessed from a constructed Input class.
 WebEngine automatically instantiates the Input class and stores it in the Service Container. 
 
 // TODO: WebEngine automatically instantiates the Input class - ready for use in the go/do functions; how to construct the Input class manually.
+
+***
+
+In the next page, learn about using the [[type-safe getters]].
