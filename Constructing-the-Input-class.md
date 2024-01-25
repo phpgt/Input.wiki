@@ -12,9 +12,16 @@ All functionality can be accessed from a constructed Input class.
 
 ## Usage within WebEngine applications
 
-WebEngine automatically instantiates the Input class and stores it in the Service Container. 
+WebEngine automatically instantiates the Input class and stores it in the Service Container. This allows the developer to access the pre-constructed `Input` class from within any [`go` or `do` function][webengine-go-do], like this:
 
-// TODO: WebEngine automatically instantiates the Input class - ready for use in the go/do functions; how to construct the Input class manually.
+```php
+use Gt\Input\Input;
+
+function do_save(Input $input, DataStorage $data):void {
+	$name = $input->getString("name");
+	$data->storeName($name);
+}
+```
 
 ***
 
