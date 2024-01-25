@@ -38,7 +38,7 @@ Example HTML form:
 		<input name="photo" type="file" />
 	</label>
 	
-	<button name="do" value="save">Save profile</button>
+	<button name="do" value="submit">Save profile</button>
 </form>
 ```
 
@@ -47,7 +47,7 @@ Example PHP utilising data submitted via this form:
 ```php
 use Gt\Input\Input;
 
-function example_submit(int $profileId, Input $input):void {
+function do_submit(int $profileId, Input $input):void {
 	$profile->update(
 		$profileId,
 // Use type-safe getters to help write maintainable code.
