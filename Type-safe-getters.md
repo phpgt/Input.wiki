@@ -61,3 +61,7 @@ function do_submit(Pizza $pizza, Input $input):void {
 	}
 }
 ```
+
+---
+
+Next, learn [[how PHP handles files]] and how this library normalises the data.
