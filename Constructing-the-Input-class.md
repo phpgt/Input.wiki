@@ -26,3 +26,5 @@ function do_save(Input $input, DataStorage $data):void {
 ***
 
 In the next page, learn about using the [[type-safe getters]].
+
+[webengine-go-do]: https://www.php.gt/webengine/go-do-functions/
