@@ -111,7 +111,3 @@ array (size=1)
 ```
 
 This data structure is inconsistent with the others and would require different PHP logic to handle file inputs when the `multiple` attribute is used. Using PHP.Gt/Input normalises this data structure into a predictable interface, whether there's 0, 1, or many files in the HTTP message.
-
----
-
-Next, learn [[how PHP handles files]] and how this library normalises the data.
