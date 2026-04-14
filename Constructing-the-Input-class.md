@@ -1,28 +1,72 @@
-The `Input` class is the main entrypoint to the functionality of this library. It is a representation of the `$_GET`, `$_POST`, and `$_FILES` superglobals, and the `php://input` stream.
+`Input` is the main entry point to the library. It represents:
 
-Construct the class as follows (the 4th parameter is optional, defaulting to `"php://input"`):
+- query string data
+- request body fields
+- uploaded files
+- the raw request body stream
+
+In plain PHP, we usually construct it from the PHP superglobals:
 
 ```php
-use Gt\Input\Input;
+use GT\Input\Input;
 
-$input = new Input($_GET, $_POST, $_FILES);
+$input = new Input(
+	$_GET,
+	$_POST,
+	$_FILES,
+	"php://input",
+	$_SERVER["REQUEST_METHOD"] ?? "GET"
+);
 ```
 
-All functionality can be accessed from a constructed Input class.
+The fourth argument is the path to the request body stream, which defaults to `"php://input"`. The fifth argument is the HTTP method, which matters when we want to work with `PUT` upload streams.
 
-## Usage within WebEngine applications
+## Working with a specific part of the request
 
-WebEngine automatically instantiates the Input class and stores it in the Service Container. This allows the developer to access the pre-constructed `Input` class from within any [`go` or `do` function][webengine-go-do], like this:
+The same `Input` object can read from different sections of the request. For example:
 
 ```php
-use Gt\Input\Input;
+$page = $input->get("page", Input::DATA_QUERYSTRING);
+$search = $input->get("q", Input::DATA_BODY);
+$avatar = $input->getFile("avatar");
+```
 
-function do_save(Input $input, DataStorage $data):void {
-	$name = $input->getString("name");
-	$data->storeName($name);
+If no method is provided, `Input` reads from the combined request data.
+
+The available method constants are:
+
+- `Input::DATA_QUERYSTRING`
+- `Input::DATA_BODY`
+- `Input::DATA_FILES`
+- `Input::DATA_COMBINED`
+
+## Working with all request data
+
+Sometimes we need the whole input collection rather than a single value:
+
+```php
+$all = $input->getAll();
+$queryOnly = $input->getAll(Input::DATA_QUERYSTRING);
+$bodyOnly = $input->getAll(Input::DATA_BODY);
+$filesOnly = $input->getAll(Input::DATA_FILES);
+```
+
+These calls return `InputData` objects, which are iterable, countable, array-accessible, and can also use the same type-safe getters as `Input`.
+
+## Usage within WebEngine
+
+In WebEngine applications we do not usually construct `Input` ourselves. The framework puts it in the service container and injects it into `go()` and `do_*()` functions for us:
+
+```php
+use GT\Input\Input;
+
+function do_save(Input $input, ProfileStore $profiles):void {
+	$profiles->saveName($input->getString("name"));
 }
 ```
 
-***
+That means the same API works whether we are writing a standalone PHP script or a WebEngine application.
 
-In the next page, learn about using the [[type-safe getters]].
+---
+
+Next: [[Type-safe getters]]

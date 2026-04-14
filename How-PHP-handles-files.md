@@ -1,15 +1,17 @@
-PHP's `$_FILES` array is inconsistent when working with single versus multiple file uploads. This library normalises the behaviour and provides one interface to work with.
+PHP's `$_FILES` structure changes shape depending on how the form is written. Single file inputs, repeated file inputs, and `multiple` file inputs all arrive slightly differently.
 
-To upload a file, the HTML form needs to have two attributes: `method="post"` and `enctype="multipart/form-data"`. Then any `<input>` with the `type=file` attribute will be sent to the server in a way that PHP understands.
+This page explains the problem that PHP.GT/Input normalises.
 
-There are two ways to upload multiple files at once:
+## The form requirements
 
-1. Have more than one file upload input in the same form.
-2. Have a field with the `multiple` attribute.
+For file uploads to work, the form must include:
 
-(or a combination of both).
+- `method="post"`
+- `enctype="multipart/form-data"`
 
-Example form with a single file input:
+Without that encoding type, the browser will not send uploaded file data in a way PHP treats as a file upload.
+
+## A single file input
 
 ```html
 <form method="post" enctype="multipart/form-data">
@@ -18,96 +20,68 @@ Example form with a single file input:
 </form>
 ```
 
-When submitted, PHP's `$_FILES` array will contain something like this:
+PHP produces a structure like this:
 
 ```php
 $_FILES = [
 	"exampleFile" => [
 		"name" => "Clouds.jpg",
 		"type" => "image/jpeg",
-		"tmp_name" => "/tmp/phpgt/input/" . uniqid() . ".tmp",
+		"tmp_name" => "/tmp/phpgt/input/example.tmp",
 		"error" => 0,
 		"size" => 1234,
 	]
 ];
 ```
 
-An example of a form with multiple file inputs:
+## Several distinct file inputs
 
 ```html
 <form method="post" enctype="multipart/form-data">
-	<input type="file" name="exampleFile1" />
-	<input type="file" name="exampleFile2" />
-	<input type="file" name="exampleFile3" />
-
-	<button>Submit more than one file</button>
-</form>
-```
-
-When submitted with just two files, PHP's `$_FILES` array will contain something like this:
-
-```php
-array (size=3)
-  'exampleFile1' => 
-    array (size=5)
-      'name' => string 'Clouds.jpg' (length=10)
-      'type' => string 'image/jpeg' (length=10)
-      'tmp_name' => string '/tmp/php97F5.tmp' (length=45)
-      'error' => int 0
-      'size' => int 1481681
-  'exampleFile2' => 
-    array (size=5)
-      'name' => string 'Mountains.jpg' (length=13)
-      'type' => string 'image/jpeg' (length=10)
-      'tmp_name' => string '/tmp/php9806.tmp' (length=45)
-      'error' => int 0
-      'size' => int 263091
-  'exampleFile3' => 
-    array (size=5)
-      'name' => string '' (length=0)
-      'type' => string '' (length=0)
-      'tmp_name' => string '' (length=0)
-      'error' => int 4
-      'size' => int 0
-```
-
-Finally, an example of a form with a single `multiple` file input:
-
-```html
-<form method="post" enctype="multipart/form-data">
-	<input type="file" name="exampleMultipleFile[]" multiple />
+	<input type="file" name="passport" />
+	<input type="file" name="drivingLicence" />
+	<input type="file" name="utilityBill" />
 	<button>Submit</button>
 </form>
 ```
 
-Note the use of square brackets in the name attribute. This is required to work with multiple files (or any other multiple input). 
+Each field gets its own top-level entry in `$_FILES`.
 
-When submitted with two files, PHP's `$_FILES` array will contain something like this:
+## One file input with `multiple`
 
-```php
-array (size=1)
-  'exampleMultipleFile' => 
-    array (size=5)
-      'name' => 
-        array (size=2)
-          0 => string 'Clouds.jpg' (length=10)
-          1 => string 'Mountains.jpg' (length=13)
-      'type' => 
-        array (size=2)
-          0 => string 'image/jpeg' (length=10)
-          1 => string 'image/jpeg' (length=10)
-      'tmp_name' => 
-        array (size=2)
-          0 => string 'C:\Users\g105b\AppData\Local\Temp\php537B.tmp' (length=45)
-          1 => string 'C:\Users\g105b\AppData\Local\Temp\php538C.tmp' (length=45)
-      'error' => 
-        array (size=2)
-          0 => int 0
-          1 => int 0
-      'size' => 
-        array (size=2)
-          0 => int 1481681
-          1 => int 263091
+```html
+<form method="post" enctype="multipart/form-data">
+	<input type="file" name="gallery[]" multiple />
+	<button>Submit</button>
+</form>
 ```
 
-This data structure is inconsistent with the others and would require different PHP logic to handle file inputs when the `multiple` attribute is used. Using PHP.Gt/Input normalises this data structure into a predictable interface, whether there's 0, 1, or many files in the HTTP message.
+Now the shape changes:
+
+```php
+$_FILES = [
+	"gallery" => [
+		"name" => ["Clouds.jpg", "Mountains.jpg"],
+		"type" => ["image/jpeg", "image/jpeg"],
+		"tmp_name" => ["/tmp/phpA.tmp", "/tmp/phpB.tmp"],
+		"error" => [0, 0],
+		"size" => [1481681, 263091],
+	]
+];
+```
+
+Instead of each uploaded file being represented as one unit, the arrays are grouped by property. That means application code needs one branch for single uploads and a different branch for multiple uploads.
+
+## What PHP.GT/Input changes
+
+PHP.GT/Input normalises this into a predictable interface.
+
+- `getFile("passport")` always returns one `FileUpload`, `FailedFileUpload`, or `null`.
+- `getMultipleFile("gallery")` always returns an array of `FileUpload` objects.
+- We do not need to care whether the incoming `$_FILES` entry used scalar values or arrays internally.
+
+In other words, the library absorbs the awkward part of `$_FILES` so the rest of the application can work with proper objects.
+
+---
+
+For practical examples, read the [[handling file uploads]] page.

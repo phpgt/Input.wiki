@@ -1,28 +1,30 @@
+# Encapsulated and type-safe user input.
+
 The default behaviour of PHP user input is handled globally via superglobals such as `$_GET`, `$_POST`, `$_FILES`, etc. While this approach provides a straightforward method for simple user input data handling, it often encounters limitations, particularly when managing HTTP requests involving multiple fields or files.
 
-This library provides a consistent and intuitive interface for handling HTTP user input via the query string, request body, and uploaded files. Type-safe functions are provided for working with the different data types expected with user input from query strings and HTML forms.
+This library wraps request input in objects so we can pass around only the data we actually need. It gives us one place to read query string values, form fields, uploaded files, raw request bodies, and JSON payloads, with type-safe getters for the common cases.
 
-> After integrating this library, it is recommended to prevent access to superglobals in PHP - see [PHP.Gt/ProtectedGlobal] for an automated solution.
+> [!TIP]
+> After integrating this library, it is recommended to prevent access to superglobals in PHP - see [PHP.GT/ProtectedGlobal] for an automated solution.
 >
-> You may want to validate user input on the server - see [PHP.Gt/DomValidation] for an automated solution.
+> You may want to validate user input on the server - see [PHP.GT/DomValidation] for an automated solution.
 >
-> This library and associated libraries are all part of [PHP.Gt/WebEngine].
+> This library and associated libraries are all part of [PHP.GT/WebEngine].
 
-Example HTML form:
+## Quick example
 
 ```html
-<form method="post">
-	<h1>User Profile</h1>
+<form method="post" enctype="multipart/form-data">
 	<label>
-		<span>Your name</span>
-		<input name="name" placeholder="e.g. Eugene Kaspersky" required />	
+		<span>Name</span>
+		<input name="name" required />
 	</label>
 
 	<label>
 		<span>Age</span>
 		<input type="number" name="age" />
 	</label>
-	
+
 	<label>
 		<span>Interests</span>
 		<select name="interest[]" multiple>
@@ -32,48 +34,42 @@ Example HTML form:
 			<option>Cyberwarfare</option>
 		</select>
 	</label>
-	
+
 	<label>
 		<span>Photo</span>
-		<input name="photo" type="file" />
+		<input type="file" name="photo" />
 	</label>
-	
-	<button name="do" value="submit">Save profile</button>
+
+	<button name="do" value="save">Save profile</button>
 </form>
 ```
 
-Example PHP utilising data submitted via this form:
-
 ```php
-use Gt\Input\Input;
+use GT\Input\Input;
+use GT\Input\InputData\Datum\FailedFileUpload;
 
-function do_submit(int $profileId, Input $input):void {
-	$profile->update(
+function do_save(Input $input, ProfileStore $profiles, int $profileId):void {
+	$profiles->update(
 		$profileId,
-// Use type-safe getters to help write maintainable code.
 		$input->getString("name"),
 		$input->getInt("age"),
 	);
 
-// Handle multiple values with type safety.
 	foreach($input->getMultipleString("interest") as $interest) {
-		$profile->addInterest($interest);
+		$profiles->addInterest($profileId, $interest);
 	}
 
-	// Handle file uploads with a FileUpload object.
-	$photoUpload = $input->getFile("photo");
-	if($photoUpload instanceof FailedFileUpload) {
-// Handle a failed upload here.
+	$photo = $input->getFile("photo");
+	if($photo instanceof FailedFileUpload) {
+		throw new RuntimeException($photo->getErrorMessage());
 	}
 
-	$photoUpload->moveTo("data/upload/$profileId.jpg");
+	if($photo) {
+		$photo->moveTo("data/upload/$profileId." . $photo->getOriginalExtension());
+	}
 }
 ```
 
-***
+---
 
-Read the first page: [[Constructing the Input class]].
-
-[PHP.Gt/ProtectedGlobal]: https://www.php.gt/ProtectedGlobal
-[PHP.Gt/DomValidation]: https://www.php.gt/DomValidation
-[PHP.Gt/WebEngine]: https://www.php.gt/WebEngine
+For projects that don't use WebEngine, or just to familiarise yourself with the library, see [[constructing the Input class]]. 

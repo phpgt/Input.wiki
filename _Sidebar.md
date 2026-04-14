@@ -1,4 +1,8 @@
 + [[Home]]
 + [[Constructing the Input class]]
 + [[Type-safe getters]]
++ [[Reading request data and streams]]
++ [[Triggers and callbacks]]
++ [[Working with InputData]]
++ [[Handling file uploads]]
 + [[How PHP handles files]]

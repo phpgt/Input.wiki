@@ -1,67 +1,95 @@
-The `Input` class has type-safe getter functions assigned to it via the `InputValueGetter` trait:
+All request data arrives over HTTP as text, but application code usually expects something more specific. `Input` and `InputData` both provide type-safe getters so we can read values in the type our code expects.
 
-- `getString(string $key):?string`
-- `getMultipleString(string $key):array<string>`
-- `getInt(string $key):?int`
-- `getMultipleInt(string $key):array<int>`
-- `getFloat(string $key):?float`
-- `getMultipleFloat(string $key):array<float>`
-- `getBool(string $key):?bool`
-- `getMultipleBool(string $key):array<bool>`
-- `getFile(string $key):?FileUpload`
-- `getMultipleFile(string $key):array<FileUpload>`
-- `getDateTime(string $key):?DateTimeInterface`
-- `getMultipleDateTime(string $key):array<DateTimeInterface>`
+## Available getters
 
-The singular functions like `getString`, `getInt`, etc. all return nullable types. That is to say, they will attempt to return a typed value of the corresponding user input, but will return `null` if there is no user input supplied for the requested key.
+### Single values
 
-The multiple functions like `getMultipleString`, `getMultipleInt`, etc. all return an `array` of the corresponding types. There may be zero elements in the array.
+- `getString(string $key): ?string`
+- `getInt(string $key): ?int`
+- `getFloat(string $key): ?float`
+- `getBool(string $key): ?bool`
+- `getDateTime(string $key, ?string $format = null): ?DateTimeInterface`
+- `getFile(string $key): ?FileUpload`
 
-## Accepting multiple fields of the same name
+### Multiple values
 
-The `getMultiple*` functions will always return an array of values, corresponding to the values entered into elements with the same `name` attribute. It's important to know that PHP requires the use of square brackets within identical names. This is for two reasons: 1) to make PHP treat the incoming user input as an array; 2) to make it obvious and clear in the HTML that multiple inputs are expected. 
+- `getMultipleString(string $key): array`
+- `getMultipleInt(string $key): array`
+- `getMultipleFloat(string $key): array`
+- `getMultipleBool(string $key): array`
+- `getMultipleDateTime(string $key): array`
+- `getMultipleFile(string $key): array`
 
-### Handling multiple checkboxes of the same name
+## Nulls and empty values
 
-Here's a common example of when multiple input elements may have the same name. When there's multiple elements to select using checkboxes, it makes sense for the checkboxes to share the same name. This example allows the user to make a choice of topping for their pizza.
+Single-value getters return `null` when the key does not exist.
 
-HTML: 
+For numeric, boolean, and date getters, an empty string is also treated as `null`. That is useful for optional form fields where an empty control should not become `0`, `false`, or an invalid date by accident.
 
-```html
-<form method="post">
-	<p>Please select your pizza toppings:</p>
-
-	<label>
-		<input type="checkbox" name="topping[]" value="mozzarella" />
-		<span>Mozzarella cheese</span>
-	</label>
-	<label>
-		<input type="checkbox" name="topping[]" value="spinach" />
-		<span>Spinach</span>
-	</label>
-	<label>
-		<input type="checkbox" name="topping[]" value="tomato" />
-		<span>Tomatoes</span>
-	</label>
-
-	<button name="do" value="submit">Submit</button>
-</form>
-```
-
-PHP:
+## Strings, integers, floats, and booleans
 
 ```php
-function do_submit(Pizza $pizza, Input $input):void {
-// The value of $toppingsSelected is an array of strings, where
-// the values are whatever values have been checked by the user.
-	$toppingsSelected = $input->getMultipleString("topping");
+$name = $input->getString("name");
+$age = $input->getInt("age");
+$height = $input->getFloat("height");
+$termsAccepted = $input->getBool("accept-terms");
+```
 
-	foreach($toppingsSelected as $topping) {
-		$pizza->addTopping($topping);
-	}
+`getBool()` uses normal PHP boolean casting rules. For example, a non-empty string becomes `true`. If we need stricter semantics such as accepting only `"true"` and `"false"`, read the value as a string and validate it explicitly in application code.
+
+For multiple-value controls, use the matching `getMultiple*` getter:
+
+```html
+<label><input type="checkbox" name="topping[]" value="mozzarella" /> Mozzarella</label>
+<label><input type="checkbox" name="topping[]" value="basil" /> Basil</label>
+<label><input type="checkbox" name="topping[]" value="olive" /> Olive</label>
+```
+
+```php
+foreach($input->getMultipleString("topping") as $topping) {
+	$pizza->addTopping($topping);
 }
 ```
 
+PHP requires the square brackets in the field name for repeated values. Without `[]`, PHP will not treat the submitted values as a list.
+
+## Dates and times
+
+`getDateTime()` constructs a `DateTimeInterface` from the input value:
+
+```php
+$published = $input->getDateTime("published-at");
+```
+
+If the incoming value has a fixed format, we can supply it explicitly:
+
+```php
+$date = $input->getDateTime("start-date", "Y-m-d");
+```
+
+If a date string exists but cannot be parsed into the requested format, the library throws `DataNotCompatibleFormatException`. That makes invalid date input visible to application code rather than silently producing the wrong value.
+
+## Files
+
+`getFile()` returns a `FileUpload` object, or `null` if that file field was not submitted.
+
+```php
+$avatar = $input->getFile("avatar");
+if($avatar) {
+	echo $avatar->getOriginalName();
+}
+```
+
+If the form field exists in the body but was sent as plain text rather than as a file upload, `getFile()` throws `DataNotFileUploadException`. That usually means the form is missing `enctype="multipart/form-data"`.
+
+## Choosing the right getter
+
+- Use `getString()` when the value is free-form text or when you want to validate the format yourself.
+- Use `getInt()` and `getFloat()` for numeric fields that should already have been constrained by the form or by server-side validation.
+- Use `getBool()` when the input represents a true/false choice and you want PHP truthiness semantics.
+- Use `getDateTime()` when the value should become a real date object immediately.
+- Use `getMultiple*()` for checkbox groups, multi-selects, and repeated file inputs.
+
 ---
 
-Next, learn [[how PHP handles files]] and how this library normalises the data.
+Next: [[Reading request data and streams]]
