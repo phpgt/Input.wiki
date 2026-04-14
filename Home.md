@@ -5,11 +5,11 @@ The default behaviour of PHP user input is handled globally via superglobals suc
 This library wraps request input in objects so we can pass around only the data we actually need. It gives us one place to read query string values, form fields, uploaded files, raw request bodies, and JSON payloads, with type-safe getters for the common cases.
 
 > [!TIP]
-> After integrating this library, it is recommended to prevent access to superglobals in PHP - see [PHP.GT/ProtectedGlobal] for an automated solution.
+> After integrating this library, it is recommended to prevent access to superglobals in PHP - see [PHP.GT/ProtectedGlobal](https://PHP.GT/ProtectedGlobal) for an automated solution.
 >
-> You may want to validate user input on the server - see [PHP.GT/DomValidation] for an automated solution.
+> You may want to validate user input on the server - see [PHP.GT/DomValidation](https://PHP.GT/DomValidation) for an automated solution.
 >
-> This library and associated libraries are all part of [PHP.GT/WebEngine].
+> This library and associated libraries are all part of [PHP.GT/WebEngine](https://PHP.GT/WebEngine).
 
 ## Quick example
 
