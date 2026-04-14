@@ -1,1 +1,1 @@
-PHP.Gt/Input is a separately maintained component of [PHP.Gt/WebEngine](https://www.php.gt/webengine).
+PHP.GT/Input is a separately maintained component of [PHP.GT/WebEngine](https://www.php.gt/webengine).
