@@ -8,7 +8,7 @@ All request data arrives over HTTP as text, but application code usually expects
 - `getInt(string $key): ?int`
 - `getFloat(string $key): ?float`
 - `getBool(string $key): ?bool`
-- `getDateTime(string $key, ?string $format = null): ?DateTimeInterface`
+- `getDateTime(string $key, ?string $format = null): ?DateTime`
 - `getFile(string $key): ?FileUpload`
 
 ### Multiple values
@@ -55,17 +55,21 @@ PHP requires the square brackets in the field name for repeated values. Without 
 
 ## Dates and times
 
-`getDateTime()` constructs a `DateTimeInterface` from the input value:
+`getDateTime()` returns a mutable `DateTime` constructed from the input value:
 
 ```php
 $published = $input->getDateTime("published-at");
 ```
 
+The concrete return type lets application code and static analysis use `DateTime` methods directly. Methods such as `modify()` change the returned object. Each call creates a fresh date object, so changing it does not alter the stored input value.
+
 If the incoming value has a fixed format, we can supply it explicitly:
 
 ```php
-$date = $input->getDateTime("start-date", "Y-m-d");
+$date = $input->getDateTime("start-date", "!Y-m-d");
 ```
+
+The `!` resets unspecified fields, so this date starts at midnight. An empty or missing date returns `null`.
 
 If a date string exists but cannot be parsed into the requested format, the library throws `DataNotCompatibleFormatException`. That makes invalid date input visible to application code rather than silently producing the wrong value.
 
