@@ -94,6 +94,24 @@ if($file instanceof FailedFileUpload) {
 
 This is useful when the field existed but PHP could not complete the upload because of size limits, missing temporary directories, interrupted uploads, or similar server-side problems.
 
+Calling `moveTo()` on a `FailedFileUpload` throws `GT\Input\UploadedFileMoveException` with the original upload error code and a message explaining why PHP rejected the upload. For example, `UPLOAD_ERR_INI_SIZE` identifies the `upload_max_filesize` directive in `php.ini`, while `UPLOAD_ERR_FORM_SIZE` identifies the form's `MAX_FILE_SIZE` limit.
+
+```php
+use GT\Input\UploadedFileMoveException;
+
+try {
+	$file->moveTo("data/uploads/document.pdf");
+}
+catch(UploadedFileMoveException $exception) {
+	error_log($exception->getMessage());
+}
+```
+
+The exception also identifies the intended destination. The failed upload is rejected before creating directories or attempting a move. Unknown error codes receive a message containing the code.
+
+PHP can report a size of zero and an empty temporary path for a rejected upload, so use the upload error code rather than comparing `getSize()` against the configured limit. Files that claim to be successful uploads but fail PHP's upload security check still throw `UploadedFileSecurityException`.
+
+
 ## A note on security
 
 Treat client-provided filenames and MIME types as descriptive, not authoritative.
