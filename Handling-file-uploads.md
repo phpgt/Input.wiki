@@ -112,27 +112,6 @@ The exception also identifies the intended destination. The failed upload is rej
 PHP can report a size of zero and an empty temporary path for a rejected upload, so use the upload error code rather than comparing `getSize()` against the configured limit. Files that claim to be successful uploads but fail PHP's upload security check still throw `UploadedFileSecurityException`.
 
 
-## When the whole request is too large
-
-If a form exceeds PHP's `post_max_size`, PHP can discard both `$_POST` and `$_FILES`. There is no individual `FailedFileUpload` to inspect. Request metadata still commonly contains `CONTENT_LENGTH`, which can be compared with the configured request limit.
-
-Pass that metadata explicitly, then validate inside the application's response error handler, before page logic or form processing:
-
-```php
-$input = new Input($get, $post, $files, server: $server);
-$input->validatePostSize();
-```
-
-`validatePostSize()` throws `PostSizeExceededException` for an oversized multipart or URL-encoded POST. It extends Http's `HttpPayloadTooLarge`, so HTTP-aware error handling can respond with status `413` instead of treating it as an internal server error. The message identifies the request limit and asks the user to select smaller files. The read-only `limitBytes` and `contentLength` properties are available for application-specific error pages.
-
-Constructing `Input` does not throw this exception. Validation is explicit so frameworks can first initialise their error handling, and can render an error page without rejecting the request repeatedly. WebEngine must pass its captured request metadata and call validation during normal response generation; reading globals directly is unsuitable because WebEngine protects them.
-
-The content length is the declared size of the whole request, including fields, all files and multipart overhead. It is not an individual file's original size. An empty form alone does not prove a size error. Validation leaves requests alone when the length is unavailable or invalid, the limit is disabled, PHP's automatic POST reading is disabled, or the request is not a supported form POST.
-
-Keep PHP's `display_errors` disabled when using application error pages: PHP can emit its own POST-size warning before application code runs. The integration tests use a real HTTP request with a deliberately small PHP limit and verify that the form has actually been discarded.
-
-This does not handle a web server rejecting the request before forwarding it to PHP. See [PHP's post_max_size documentation](https://www.php.net/manual/en/ini.core.php#ini.post-max-size) for the PHP-level behaviour.
-
 ## A note on security
 
 Treat client-provided filenames and MIME types as descriptive, not authoritative.
